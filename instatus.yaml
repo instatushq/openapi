@@ -2257,6 +2257,9 @@ paths:
   /monitors:
     post:
       summary: Create a Monitor
+      description: >-
+        Create a monitor on a status page. Settings you leave out use the same
+        defaults as the dashboard.
       tags:
         - Monitors
       requestBody:
@@ -2359,6 +2362,9 @@ paths:
   /monitors/{id}:
     put:
       summary: Update a Monitor
+      description: >-
+        Update a monitor. Only the fields you send change, so you can send a single
+        setting such as `degradedAfterSeconds`. `pageId` is not needed.
       tags:
         - Monitors
       parameters:
@@ -4704,6 +4710,37 @@ components:
           type: boolean
         translations:
           $ref: "#/components/schemas/Translations"
+        startDate:
+          type: string
+          format: date-time
+          nullable: true
+          description: The service start date. Uptime is counted from this day.
+        dataToSync:
+          type: string
+          enum:
+            - NOTICES_AND_OUTAGES
+            - OUTAGES_ONLY
+          description: >-
+            Third-party components only. `NOTICES_AND_OUTAGES` also opens incidents from
+            the provider's notices; `OUTAGES_ONLY` follows its status.
+        thirdPartyLinkVisibility:
+          type: string
+          enum:
+            - VISIBLE
+            - HIDDEN
+          description: >-
+            Third-party components only. Whether the component links to the provider's
+            status page.
+        thirdPartyShouldPublish:
+          type: boolean
+          description: >-
+            Third-party components only. Whether incidents from the provider are
+            published to the status page.
+        thirdPartyNotifySubscribers:
+          type: boolean
+          description: >-
+            Third-party components only. Whether page subscribers are notified about
+            incidents from the provider.
     Incident:
       type: object
       properties:
@@ -6507,10 +6544,9 @@ components:
             type: string
         basicAuth:
           type: object
+          description: Basic auth settings. The password is never returned.
           properties:
             username:
-              type: string
-            password:
               type: string
         type:
           $ref: "#/components/schemas/MonitorType"
@@ -6542,6 +6578,76 @@ components:
         checksInterval:
           type: integer
           description: The interval in seconds between each monitor check.
+        numberOfRedirectsToFollow:
+          type: integer
+          minimum: 0
+          maximum: 15
+          default: 7
+          description: >-
+            How many redirects an HTTP monitor follows. `0` stops at the first redirect.
+            Not available for DNS monitors.
+        degradedAfterSeconds:
+          type: number
+          minimum: 1
+          maximum: 20
+          default: 5
+          description: >-
+            Response time in seconds after which the monitor is degraded. Must be lower
+            than `failedAfterSeconds`.
+        failedAfterSeconds:
+          type: number
+          minimum: 1
+          maximum: 30
+          default: 20
+          description: >-
+            Response time in seconds after which the check fails and the monitor is
+            down.
+        maxNumberOfRetries:
+          type: integer
+          minimum: 0
+          maximum: 5
+          default: 1
+          description: How many times a failed check is retried before the monitor is marked down.
+        retryFromDifferentLocation:
+          type: boolean
+          default: true
+          description: Whether a retry runs from a different location.
+        dnsResolverHost:
+          type: string
+          nullable: true
+          description: >-
+            DNS monitors only. The resolver to query, for example `1.1.1.1`. Send `null`
+            to use the default resolvers.
+        dnsResolverPort:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          default: 53
+          nullable: true
+          description: DNS monitors only. The port of `dnsResolverHost`.
+        alertDelayInMinutes:
+          type: integer
+          enum:
+            - 0
+            - 1
+            - 3
+            - 5
+            - 10
+            - 30
+          default: 0
+          description: How long the monitor stays down before alerts are sent.
+        alertRepeatInMinutes:
+          type: integer
+          enum:
+            - 0
+            - 5
+            - 15
+            - 30
+            - 60
+          default: 0
+          description: >-
+            How often alerts are sent again while the monitor stays down. `0` sends one
+            alert.
         onFail:
           type: object
           properties:
@@ -6682,6 +6788,76 @@ components:
           description: >-
             Whether to create a metric that will show the response time of the
             monitor on the status page.
+        numberOfRedirectsToFollow:
+          type: integer
+          minimum: 0
+          maximum: 15
+          default: 7
+          description: >-
+            How many redirects an HTTP monitor follows. `0` stops at the first redirect.
+            Not available for DNS monitors.
+        degradedAfterSeconds:
+          type: number
+          minimum: 1
+          maximum: 20
+          default: 5
+          description: >-
+            Response time in seconds after which the monitor is degraded. Must be lower
+            than `failedAfterSeconds`.
+        failedAfterSeconds:
+          type: number
+          minimum: 1
+          maximum: 30
+          default: 20
+          description: >-
+            Response time in seconds after which the check fails and the monitor is
+            down.
+        maxNumberOfRetries:
+          type: integer
+          minimum: 0
+          maximum: 5
+          default: 1
+          description: How many times a failed check is retried before the monitor is marked down.
+        retryFromDifferentLocation:
+          type: boolean
+          default: true
+          description: Whether a retry runs from a different location.
+        dnsResolverHost:
+          type: string
+          nullable: true
+          description: >-
+            DNS monitors only. The resolver to query, for example `1.1.1.1`. Send `null`
+            to use the default resolvers.
+        dnsResolverPort:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          default: 53
+          nullable: true
+          description: DNS monitors only. The port of `dnsResolverHost`.
+        alertDelayInMinutes:
+          type: integer
+          enum:
+            - 0
+            - 1
+            - 3
+            - 5
+            - 10
+            - 30
+          default: 0
+          description: How long the monitor stays down before alerts are sent.
+        alertRepeatInMinutes:
+          type: integer
+          enum:
+            - 0
+            - 5
+            - 15
+            - 30
+            - 60
+          default: 0
+          description: >-
+            How often alerts are sent again while the monitor stays down. `0` sends one
+            alert.
         onFail:
           type: object
           properties:
@@ -6693,6 +6869,8 @@ components:
               type: boolean
             notifySubscribers:
               type: boolean
+            template:
+              $ref: "#/components/schemas/MonitorIncidentTemplate"
         onRecover:
           type: object
           properties:
@@ -6704,13 +6882,213 @@ components:
               type: boolean
             notifySubscribers:
               type: boolean
+            template:
+              $ref: "#/components/schemas/MonitorIncidentTemplate"
     UpdateMonitorRequest:
       type: object
+      description: >-
+        Update a monitor. Only the fields you send change, so you can send a single
+        setting such as `degradedAfterSeconds`. `pageId` is not needed.
       properties:
         url:
           type: string
+        httpMethod:
+          $ref: "#/components/schemas/httpMethod"
+        body:
+          type: string
+          nullable: true
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+        queryParams:
+          type: object
+          additionalProperties:
+            type: string
+        basicAuth:
+          type: object
+          properties:
+            username:
+              type: string
+            password:
+              type: string
+        type:
+          $ref: "#/components/schemas/MonitorType"
+        assertions:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              type:
+                type: string
+                enum:
+                  - AVAILABLE
+                  - BODY
+                  - PING
+                  - TCP
+                  - DNS
+                  - STATUSCODE
+                  - JSONBODY
+                  - HEADERS
+                  - RESPONSETIME
+              comparison:
+                $ref: "#/components/schemas/ComparisonType"
+              selector:
+                type: string
+                nullable: true
+              target:
+                type: string
+        alerts:
+          type: array
+          description: The ids of the alerts to send when the monitor triggers an alert.
+          items:
+            type: string
         name:
           type: string
+        locations:
+          $ref: "#/components/schemas/MonitorLocation"
+        checksInterval:
+          type: integer
+          description: The interval in seconds between each monitor check.
+        createMetric:
+          type: boolean
+          description: >-
+            Whether to create a metric that will show the response time of the monitor
+            on the status page.
+        numberOfRedirectsToFollow:
+          type: integer
+          minimum: 0
+          maximum: 15
+          default: 7
+          description: >-
+            How many redirects an HTTP monitor follows. `0` stops at the first
+            redirect. Not available for DNS monitors.
+        degradedAfterSeconds:
+          type: number
+          minimum: 1
+          maximum: 20
+          default: 5
+          description: >-
+            Response time in seconds after which the monitor is degraded. Must be
+            lower than `failedAfterSeconds`.
+        failedAfterSeconds:
+          type: number
+          minimum: 1
+          maximum: 30
+          default: 20
+          description: >-
+            Response time in seconds after which the check fails and the monitor is
+            down.
+        maxNumberOfRetries:
+          type: integer
+          minimum: 0
+          maximum: 5
+          default: 1
+          description: >-
+            How many times a failed check is retried before the monitor is marked
+            down.
+        retryFromDifferentLocation:
+          type: boolean
+          default: true
+          description: Whether a retry runs from a different location.
+        dnsResolverHost:
+          type: string
+          nullable: true
+          description: >-
+            DNS monitors only. The resolver to query, for example `1.1.1.1`. Send
+            `null` to use the default resolvers.
+        dnsResolverPort:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          default: 53
+          nullable: true
+          description: DNS monitors only. The port of `dnsResolverHost`.
+        alertDelayInMinutes:
+          type: integer
+          enum:
+            - 0
+            - 1
+            - 3
+            - 5
+            - 10
+            - 30
+          default: 0
+          description: How long the monitor stays down before alerts are sent.
+        alertRepeatInMinutes:
+          type: integer
+          enum:
+            - 0
+            - 5
+            - 15
+            - 30
+            - 60
+          default: 0
+          description: >-
+            How often alerts are sent again while the monitor stays down. `0` sends
+            one alert.
+        onFail:
+          type: object
+          properties:
+            createIncident:
+              type: boolean
+            createOutageDuration:
+              type: boolean
+            publishIncident:
+              type: boolean
+            notifySubscribers:
+              type: boolean
+            template:
+              $ref: "#/components/schemas/MonitorIncidentTemplate"
+        onRecover:
+          type: object
+          properties:
+            resolveIncident:
+              type: boolean
+            resolveOutageDuration:
+              type: boolean
+            publishIncident:
+              type: boolean
+            notifySubscribers:
+              type: boolean
+            template:
+              $ref: "#/components/schemas/MonitorIncidentTemplate"
+    MonitorIncidentTemplate:
+      type: object
+      required:
+        - name
+        - message
+      description: >-
+        The incident posted when the monitor fails (`onFail.template`) or the update
+        posted when it recovers (`onRecover.template`). Sending a template replaces
+        the monitor's current one. `status` defaults to `INVESTIGATING` on fail and
+        `RESOLVED` on recover.
+      properties:
+        name:
+          type: string
+          description: The incident name.
+        message:
+          type: string
+          description: The message of the incident update, in Markdown.
+        status:
+          $ref: "#/components/schemas/IncidentStatus"
+        components:
+          type: array
+          description: The components the incident affects and their status.
+          items:
+            type: object
+            required:
+              - id
+              - status
+            properties:
+              id:
+                type: string
+              status:
+                $ref: "#/components/schemas/ComponentStatus"
+        translations:
+          $ref: "#/components/schemas/Translations"
     MonitorResponse:
       type: object
       properties:
