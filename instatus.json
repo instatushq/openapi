@@ -47,6 +47,9 @@
       "name": "Metrics"
     },
     {
+      "name": "Observability"
+    },
+    {
       "name": "User Profile"
     },
     {
@@ -71,7 +74,22 @@
       "name": "On Call Schedules"
     },
     {
+      "name": "Teams"
+    },
+    {
       "name": "Workspaces"
+    },
+    {
+      "name": "General Notices"
+    },
+    {
+      "name": "Outages"
+    },
+    {
+      "name": "Deploys"
+    },
+    {
+      "name": "Errors"
     }
   ],
   "paths": {
@@ -431,6 +449,76 @@
                       "type": "string"
                     }
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/{page_id}/uptime": {
+      "get": {
+        "summary": "Get status page uptime",
+        "description": "Retrieve the uptime of a status page, of each group and of each component over a range.\nThe range defaults to the last 30 days and can be at most 395 days.\nOnly published outages count, as on the status page.\n",
+        "tags": [
+          "Components"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Start of the range (ISO 8601). Defaults to 30 days before end."
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "End of the range (ISO 8601). Defaults to now."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageUptime"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Status page not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -1598,6 +1686,140 @@
         }
       }
     },
+    "/v2/{page_id}/team-members": {
+      "get": {
+        "summary": "Get team members",
+        "description": "Retrieve a list of team members for a specific status page.\nThe default page number is 1.\nThe default per_page number is 50 and the maximum is 100 items per page.\n",
+        "tags": ["Teammates"],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            },
+            "description": "Page number for pagination"
+          },
+          {
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 100
+            },
+            "description": "Number of items per page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Teammate"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add a team member",
+        "description": "Add a new team member to a specific status page",
+        "tags": ["Teammates"],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddTeammateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeammateDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/{page_id}/team-members/{member_id}": {
+      "delete": {
+        "summary": "Delete a team member",
+        "description": "Remove a team member from a specific status page",
+        "tags": ["Teammates"],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          },
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the team member"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "memberId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/{page_id}/team": {
       "get": {
         "summary": "Get teammates",
@@ -1907,6 +2129,15 @@
               "type": "string"
             },
             "description": "Filter subscribers by email address or phone number"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": ["confirmed", "unconfirmed", "unapproved"]
+            },
+            "description": "Filter subscribers by subscription status"
           }
         ],
         "responses": {
@@ -2175,6 +2406,15 @@
               "type": "string"
             },
             "description": "Filter subscribers by email address or phone number"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": ["confirmed", "unconfirmed", "unapproved"]
+            },
+            "description": "Filter subscribers by subscription status"
           }
         ],
         "responses": {
@@ -2187,6 +2427,420 @@
                   "items": {
                     "$ref": "#/components/schemas/Subscriber"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/{page_id}/sourcemaps": {
+      "post": {
+        "summary": "Upload source maps",
+        "description": "Upload the source maps of one browser build so Instatus can show browser errors with the original code. Send the build output folder as a gzipped tar; Instatus keeps every version 3 .map file and matches it to its script by the sourceMappingURL comment or file name. Uploading the same release again replaces its maps. Maps are kept as long as your plan keeps observability data.\n",
+        "tags": ["Observability"],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          },
+          {
+            "in": "query",
+            "name": "release",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The release the build belongs to, the same value the browser snippet sends as data-release (usually the git commit SHA)"
+          },
+          {
+            "in": "query",
+            "name": "service",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The service the build belongs to, the same value as data-service on the snippet or service.name. Leave it out to share the maps across services"
+          },
+          {
+            "in": "query",
+            "name": "file",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "When the body is a single .map file, the path of the script it belongs to, like assets/app.js"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/gzip": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The maps were stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "release": {
+                      "type": "string"
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/{page_id}/deploys": {
+      "post": {
+        "summary": "Record a deploy",
+        "description": "Record a deploy of one of your services, usually as the last step of a CI job. Observability already notices a new `service.version` on its own; this adds the commit, author and link, and marks the deploy on logs, traces, metrics and dashboard charts. Calling it again for the same service, environment and version updates that deploy. Send the same version your app reports as the `service.version` resource attribute.",
+        "tags": [
+          "Deploys"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordDeployRequest"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordDeployRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deploy"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/{page_id}/errors": {
+      "get": {
+        "summary": "List errors",
+        "description": "List the errors Observability grouped from your services: exceptions (kind `error`) and slow calls (kind `slow`), most customers affected first. Open errors are listed by default; pass `status` to see the ones to review, fixed or muted. Use the `id` or `short_id` with the other error operations to read one, comment on it or mark it fixed.",
+        "tags": [
+          "Errors"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "review",
+                "fixed",
+                "muted"
+              ],
+              "default": "open"
+            },
+            "description": "Which errors to list. `review` is the open ones that are new, back after a fix or spiking."
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "error",
+                "slow"
+              ]
+            },
+            "description": "Only exceptions (`error`) or only slow calls (`slow`). Both by default."
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Matches the short ID, title, message, culprit or service."
+          },
+          {
+            "in": "query",
+            "name": "hours",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 720,
+              "default": 24
+            },
+            "description": "How many hours back to count events and read the latest sample, up to 720 (30 days). Defaults to 24."
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            },
+            "description": "The most errors to return, up to 100. Defaults to 25."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/{page_id}/errors/{error_id}": {
+      "get": {
+        "summary": "Get an error",
+        "description": "Get one error with what is needed to fix it: its status, service, first and last seen, event and customer counts, culprit, the top of the stack trace, the latest sample, the routes it happens on, the deploys around it, who it is assigned to and the AI explanation of its cause when there is one.",
+        "tags": [
+          "Errors"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          },
+          {
+            "in": "path",
+            "name": "error_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the error, or its short ID such as `ISS-12`"
+          },
+          {
+            "in": "query",
+            "name": "hours",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 720,
+              "default": 24
+            },
+            "description": "How many hours back to count events and read the latest sample, up to 720 (30 days). Defaults to 24."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Mark an error fixed, reopen, mute or assign it",
+        "description": "Change the status of an error or who it is assigned to. Set `status` to `fixed` after shipping a fix (the error reopens on its own if it happens again), `open` to reopen it, or `muted` to hide it, until `muted_until` if given. Each change shows in the error's activity on the dashboard, with the API key it came through. Send only the fields to change.",
+        "tags": [
+          "Errors"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          },
+          {
+            "in": "path",
+            "name": "error_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the error, or its short ID such as `ISS-12`"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateErrorRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/{page_id}/errors/{error_id}/activity": {
+      "get": {
+        "summary": "List an error's activity and comments",
+        "description": "List what happened on an error, newest first: comments, status changes (fixed, reopened, muted) and assignments, with who did it and the API key or app it came through.",
+        "tags": [
+          "Errors"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          },
+          {
+            "in": "path",
+            "name": "error_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the error, or its short ID such as `ISS-12`"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorActivityList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/{page_id}/errors/{error_id}/comments": {
+      "post": {
+        "summary": "Comment on an error",
+        "description": "Leave a comment on an error for the team, for example what caused it and what was changed to fix it. The comment shows in the error's activity on the dashboard as written by the API key's owner, \"via\" the key's name. Markdown is supported: bold, italics, links, inline code and code blocks. It does not change the error's status; mark it fixed separately.",
+        "tags": [
+          "Errors"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          },
+          {
+            "in": "path",
+            "name": "error_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the error, or its short ID such as `ISS-12`"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentOnErrorRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The comment was added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorActivity"
                 }
               }
             }
@@ -2925,6 +3579,7 @@
     "/monitors": {
       "post": {
         "summary": "Create a Monitor",
+        "description": "Create a monitor on a status page. Settings you leave out use the same defaults as the dashboard.",
         "tags": ["Monitors"],
         "requestBody": {
           "required": true,
@@ -3001,9 +3656,72 @@
         }
       }
     },
+    "/monitors/{id}/state": {
+      "put": {
+        "summary": "Update a Monitor's State",
+        "description": "Resume (`ACTIVE`), mute (`MUTED`) or pause (`PAUSED`) a monitor. A muted monitor keeps running checks but sends no alerts; a paused monitor stops running checks. Resuming a paused monitor schedules its checks again.",
+        "tags": ["Monitors"],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["state"],
+                "properties": {
+                  "state": {
+                    "$ref": "#/components/schemas/MonitorState"
+                  },
+                  "forMinutes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10080,
+                    "description": "Only with `MUTED`. Unmutes the monitor automatically after this many minutes (up to 7 days). Leave it out to mute until you change the state again."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "$ref": "#/components/schemas/MonitorState"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/monitors/{id}": {
       "put": {
         "summary": "Update a Monitor",
+        "description": "Update a monitor. Only the fields you send change, so you can send a single setting such as `degradedAfterSeconds`. `pageId` is not needed.",
         "tags": ["Monitors"],
         "parameters": [
           {
@@ -4496,6 +5214,111 @@
         }
       }
     },
+    "/v2/teams": {
+      "get": {
+        "summary": "Get your teams",
+        "description": "Retrieve a list of your teams.\n\nThe default page number is 1.\n\nThe default per_page number is 50 and the maximum is 100 items per page.",
+        "tags": ["Teams"],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            },
+            "description": "Page number for pagination"
+          },
+          {
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 100
+            },
+            "description": "Number of items per page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Team"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a team",
+        "description": "Create a new team",
+        "tags": ["Teams"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTeamRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Team"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/teams/{team_id}": {
+      "delete": {
+        "summary": "Delete a team",
+        "description": "Delete a team",
+        "tags": ["Teams"],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "team_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The team ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/workspaces": {
       "get": {
         "summary": "Get your workspaces",
@@ -4594,6 +5417,576 @@
                       "type": "string"
                     }
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/{page_id}/on-call-schedules": {
+      "get": {
+        "summary": "Get On-call Schedules",
+        "description": "Retrieve the on-call schedules of a status page, with who is on call now and who is next on each.",
+        "tags": ["On Call Schedules"],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "description": "The ID of the status page",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OnCallScheduleSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/monitors/{id}/logs": {
+      "get": {
+        "summary": "Get monitor check results",
+        "description": "Retrieve the check results of a monitor, newest first, from the last year.\nThe default limit is 100 and the maximum is 1000.\n",
+        "tags": ["Monitors"],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the monitor"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "maximum": 1000
+            },
+            "description": "Number of results per page"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            },
+            "description": "Page number for pagination"
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Only results at or after this time (ISO 8601). At most a year back."
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Only results at or before this time (ISO 8601)."
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": ["UP", "DOWN", "DEGRADED", "UNKNOWN"]
+            },
+            "description": "Only results with this status."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "logs": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MonitorLog"
+                      }
+                    },
+                    "page": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/monitors/{id}/summary": {
+      "get": {
+        "summary": "Get monitor uptime",
+        "description": "Retrieve availability and response times of a monitor over a range, with a daily breakdown.\nThe range defaults to the last 30 days and can be at most 395 days.\n",
+        "tags": ["Monitors"],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the monitor"
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Start of the range (ISO 8601). Defaults to 30 days before end."
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "End of the range (ISO 8601). Defaults to now."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitorUptime"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/{page_id}/incidents/{incident_id}/responders": {
+      "get": {
+        "summary": "Get incident responders",
+        "description": "Retrieve who was paged for an incident and who has acknowledged it.",
+        "tags": ["Incidents"],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          },
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the incident"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentResponders"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/{page_id}/incidents/{incident_id}/acknowledge": {
+      "post": {
+        "summary": "Acknowledge an incident",
+        "description": "Acknowledge an incident as the API key's user. The first acknowledgement stops the escalation policy and makes that person the incident lead if there is none.",
+        "tags": ["Incidents"],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          },
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the incident"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/IncidentResponders"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "alreadyAcknowledged": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/{page_id}/generic-notices": {
+      "get": {
+        "summary": "Get all general notices",
+        "description": "Retrieve the general notices of a status page.\nThe default page number is 1.\nThe default per_page number is 50 and the maximum is 100 items per page.\n",
+        "tags": ["General Notices"],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            },
+            "description": "Page number for pagination"
+          },
+          {
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 100
+            },
+            "description": "Number of items per page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GenericNotice"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add a general notice",
+        "description": "Show a general notice on a status page.",
+        "tags": ["General Notices"],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGenericNoticeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericNotice"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/{page_id}/generic-notices/{generic_notice_id}": {
+      "get": {
+        "summary": "Get a general notice",
+        "tags": ["General Notices"],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          },
+          {
+            "in": "path",
+            "name": "generic_notice_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the general notice"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericNotice"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Update a general notice",
+        "description": "Only the fields you send are updated.",
+        "tags": ["General Notices"],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          },
+          {
+            "in": "path",
+            "name": "generic_notice_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the general notice"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateGenericNoticeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericNotice"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a general notice",
+        "description": "Remove a general notice from the status page.",
+        "tags": ["General Notices"],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          },
+          {
+            "in": "path",
+            "name": "generic_notice_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the general notice"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericNotice"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/{page_id}/outages": {
+      "get": {
+        "summary": "Get all outages",
+        "description": "Retrieve the periods when components of a status page were not operational, newest first.\nThe default page number is 1.\nThe default per_page number is 50 and the maximum is 100 items per page.\n",
+        "tags": ["Outages"],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            },
+            "description": "Page number for pagination"
+          },
+          {
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 100
+            },
+            "description": "Number of items per page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Outage"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/{page_id}/outages/{outage_id}": {
+      "get": {
+        "summary": "Get an outage",
+        "tags": ["Outages"],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          },
+          {
+            "in": "path",
+            "name": "outage_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the outage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Outage"
                 }
               }
             }
@@ -5569,6 +6962,35 @@
           },
           "translations": {
             "$ref": "#/components/schemas/Translations"
+          },
+          "groupId": {
+            "type": "string",
+            "nullable": true,
+            "description": "The id of the group to move this component into. The group is created by adding a component to it. Use `grouped: false` to take a component out of its group."
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The service start date. Uptime is counted from this day."
+          },
+          "dataToSync": {
+            "type": "string",
+            "enum": ["NOTICES_AND_OUTAGES", "OUTAGES_ONLY"],
+            "description": "Third-party components only. `NOTICES_AND_OUTAGES` also opens incidents from the provider's notices; `OUTAGES_ONLY` follows its status."
+          },
+          "thirdPartyLinkVisibility": {
+            "type": "string",
+            "enum": ["VISIBLE", "HIDDEN"],
+            "description": "Third-party components only. Whether the component links to the provider's status page."
+          },
+          "thirdPartyShouldPublish": {
+            "type": "boolean",
+            "description": "Third-party components only. Whether incidents from the provider are published to the status page."
+          },
+          "thirdPartyNotifySubscribers": {
+            "type": "boolean",
+            "description": "Third-party components only. Whether page subscribers are notified about incidents from the provider."
           }
         }
       },
@@ -5809,6 +7231,10 @@
           },
           "translations": {
             "$ref": "#/components/schemas/Translations"
+          },
+          "shouldPublish": {
+            "type": "boolean",
+            "description": "`true` publishes an unpublished incident, `false` unpublishes it. Leave it out to keep the current visibility."
           }
         }
       },
@@ -6061,7 +7487,9 @@
           "translations": {
             "$ref": "#/components/schemas/Translations"
           }
-        }
+        },
+        "required": ["message"],
+        "description": "Leave out both components and statuses to change only the text."
       },
       "IncidentUpdateWithTemplate": {
         "type": "object",
@@ -6333,7 +7761,7 @@
           },
           "message": {
             "type": "string",
-            "description": "The message of the maintenance."
+            "description": "The message of the maintenance. Only validated here: this does not change the text of an existing update. Use Update Maintenance Update for that."
           },
           "components": {
             "type": "array",
@@ -6504,7 +7932,9 @@
           "translations": {
             "$ref": "#/components/schemas/Translations"
           }
-        }
+        },
+        "required": ["message"],
+        "description": "Leave out both components and statuses to change only the text."
       },
       "Template": {
         "type": "object",
@@ -6900,9 +8330,17 @@
           },
           "components": {
             "type": "array",
-            "description": "The ids of the components that the subscriber is subscribed to.",
+            "description": "The components that the subscriber is subscribed to.",
             "items": {
-              "type": "string"
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              }
             }
           }
         }
@@ -7264,6 +8702,599 @@
           }
         }
       },
+      "RecordDeployRequest": {
+        "type": "object",
+        "required": [
+          "service",
+          "version"
+        ],
+        "properties": {
+          "service": {
+            "type": "string",
+            "description": "The service name, matching the `service.name` your app sends."
+          },
+          "version": {
+            "type": "string",
+            "description": "The version that was deployed, matching the `service.version` your app sends (often the git SHA)."
+          },
+          "environment": {
+            "type": "string",
+            "description": "The environment, matching `deployment.environment.name`, e.g. `production`."
+          },
+          "commit": {
+            "type": "string",
+            "description": "The commit SHA that was deployed."
+          },
+          "ref": {
+            "type": "string",
+            "description": "The branch or tag that was deployed."
+          },
+          "author": {
+            "type": "string",
+            "description": "Who made or shipped the change."
+          },
+          "message": {
+            "type": "string",
+            "description": "The commit message or a short description. Only the first line is kept."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "A link to the commit, pull request or CI run."
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the deploy started. Defaults to when the version was first seen, or now."
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the deploy finished. Defaults to now when neither time is sent."
+          }
+        }
+      },
+      "Deploy": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "environment": {
+            "type": "string",
+            "nullable": true
+          },
+          "commit": {
+            "type": "string",
+            "nullable": true
+          },
+          "ref": {
+            "type": "string",
+            "nullable": true
+          },
+          "author": {
+            "type": "string",
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "detected",
+              "api"
+            ],
+            "description": "`detected` when the version was first seen in telemetry and not reported since."
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "ErrorSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "short_id": {
+            "type": "string",
+            "description": "The ID shown on the dashboard, e.g. `ISS-12`."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "error",
+              "slow"
+            ],
+            "description": "`error` for an exception, `slow` for a slow call."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "fixed",
+              "muted"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string",
+            "description": "The exception type, or the route of a slow call."
+          },
+          "message": {
+            "type": "string",
+            "description": "The latest exception message."
+          },
+          "culprit": {
+            "type": "string",
+            "description": "The function and file the error happens in, when known."
+          },
+          "service": {
+            "type": "string"
+          },
+          "events": {
+            "type": "integer",
+            "description": "Events in the time window."
+          },
+          "customers": {
+            "type": "integer",
+            "description": "Distinct customers affected in the time window."
+          },
+          "how_bad": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "events",
+                  "p95"
+                ]
+              },
+              "value": {
+                "type": "number"
+              }
+            }
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "new",
+                "back",
+                "spiking"
+              ]
+            },
+            "description": "Why an open error is worth a look: first seen in the last day, back after a fix, or spiking."
+          },
+          "first_seen": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_seen": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fixed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "muted_until": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "assignee": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          }
+        }
+      },
+      "ErrorList": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErrorSummary"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "How many errors match, before `limit`."
+          },
+          "counts": {
+            "type": "object",
+            "description": "How many errors each status filter would list.",
+            "properties": {
+              "review": {
+                "type": "integer"
+              },
+              "open": {
+                "type": "integer"
+              },
+              "fixed": {
+                "type": "integer"
+              },
+              "muted": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      },
+      "ErrorDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ErrorSummary"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "cause": {
+                "type": "object",
+                "nullable": true,
+                "description": "The AI explanation of the cause, when one was written for the current deploy.",
+                "properties": {
+                  "headline": {
+                    "type": "string"
+                  },
+                  "why": {
+                    "type": "string"
+                  },
+                  "evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "fix": {
+                    "type": "string"
+                  },
+                  "draft": {
+                    "type": "boolean",
+                    "description": "A quick first draft rather than a full explanation."
+                  }
+                }
+              },
+              "stack": {
+                "type": "array",
+                "description": "The top frames of the latest stack trace, innermost first.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "function": {
+                      "type": "string"
+                    },
+                    "file": {
+                      "type": "string"
+                    },
+                    "line": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "column": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "in_app": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
+              "stack_source": {
+                "type": "string",
+                "enum": [
+                  "original",
+                  "mapped",
+                  "compiled"
+                ],
+                "description": "`mapped` when source maps turned compiled frames back into your source, `compiled` when they are missing."
+              },
+              "sample": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "timestamp": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "span_name": {
+                    "type": "string"
+                  },
+                  "trace_id": {
+                    "type": "string"
+                  }
+                }
+              },
+              "routes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "events": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              },
+              "browsers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "events": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              },
+              "first_seen_deploy": {
+                "type": "string",
+                "nullable": true,
+                "description": "The version that was running when it first happened."
+              },
+              "last_deploy": {
+                "type": "string",
+                "nullable": true
+              },
+              "returned_at": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "slow": {
+                "type": "object",
+                "nullable": true,
+                "description": "Durations of a slow call, in milliseconds.",
+                "properties": {
+                  "usual_ms": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "p95_ms": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "slowest_ms": {
+                    "type": "number",
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "UpdateErrorRequest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "fixed",
+              "muted"
+            ]
+          },
+          "muted_until": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When a mute ends. Leave it out or send null to mute until someone reopens it."
+          },
+          "assignee_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "The user ID of the teammate to assign, `me` for the API key's owner, or null to unassign."
+          },
+          "assignee_email": {
+            "type": "string",
+            "description": "Assign the teammate with this email address instead of an ID."
+          }
+        }
+      },
+      "ErrorStatus": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "short_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "fixed",
+              "muted"
+            ]
+          },
+          "fixed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "muted_until": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "assignee": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          }
+        }
+      },
+      "CommentOnErrorRequest": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "The comment, in Markdown. Up to 20,000 characters."
+          }
+        }
+      },
+      "ErrorActivity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "comment",
+              "status",
+              "assignment"
+            ]
+          },
+          "actor": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "nullable": true
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "via": {
+            "type": "string",
+            "nullable": true,
+            "description": "The name of the API key or app it came through, if any."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "comment": {
+            "type": "string",
+            "description": "For a comment: its text, in Markdown."
+          },
+          "edited_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "fixed",
+              "muted"
+            ],
+            "description": "For a status change: the new status."
+          },
+          "previous_status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "fixed",
+              "muted"
+            ]
+          },
+          "muted_until": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "assignee": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "previous_assignee": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          }
+        }
+      },
+      "ErrorActivityList": {
+        "type": "object",
+        "properties": {
+          "activity": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErrorActivity"
+            }
+          }
+        }
+      },
       "AddMetricRequest": {
         "type": "object",
         "required": ["name", "suffix"],
@@ -7275,6 +9306,10 @@
           "suffix": {
             "type": "string",
             "description": "The suffix of the metric. This is used to display the metric value in the format of `value suffix` e.g. `100ms` where `ms` is the suffix."
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Whether the metric is shown on the public status page. Off by default, so a new metric stays hidden until this is set."
           }
         }
       },
@@ -7288,6 +9323,10 @@
           "suffix": {
             "type": "string",
             "description": "The suffix of the metric. This is used to display the metric value in the format of `value suffix` e.g. `100ms` where `ms` is the suffix."
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Whether the metric is shown on the public status page."
           }
         }
       },
@@ -7393,6 +9432,12 @@
             "items": {
               "$ref": "#/components/schemas/PublicMaintenance"
             }
+          },
+          "generalNotices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicGeneralNotice"
+            }
           }
         }
       },
@@ -7457,6 +9502,33 @@
           "url": {
             "type": "string",
             "format": "uri"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PublicGeneralNotice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string",
+            "description": "Plain text, without formatting."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           },
           "updatedAt": {
             "type": "string",
@@ -7663,12 +9735,10 @@
             }
           },
           "basicAuth": {
+            "description": "Basic auth settings. The password is never returned.",
             "type": "object",
             "properties": {
               "username": {
-                "type": "string"
-              },
-              "password": {
                 "type": "string"
               }
             }
@@ -7716,6 +9786,64 @@
           "checksInterval": {
             "type": "integer",
             "description": "The interval in seconds between each monitor check."
+          },
+          "numberOfRedirectsToFollow": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 15,
+            "default": 7,
+            "description": "How many redirects an HTTP monitor follows. `0` stops at the first redirect. Not available for DNS monitors."
+          },
+          "degradedAfterSeconds": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20,
+            "default": 5,
+            "description": "Response time in seconds after which the monitor is degraded. Must be lower than `failedAfterSeconds`."
+          },
+          "failedAfterSeconds": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 30,
+            "default": 20,
+            "description": "Response time in seconds after which the check fails and the monitor is down."
+          },
+          "maxNumberOfRetries": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5,
+            "default": 1,
+            "description": "How many times a failed check is retried before the monitor is marked down."
+          },
+          "retryFromDifferentLocation": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether a retry runs from a different location."
+          },
+          "dnsResolverHost": {
+            "type": "string",
+            "nullable": true,
+            "description": "DNS monitors only. The resolver to query, for example `1.1.1.1`. Send `null` to use the default resolvers."
+          },
+          "dnsResolverPort": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535,
+            "default": 53,
+            "nullable": true,
+            "description": "DNS monitors only. The port of `dnsResolverHost`."
+          },
+          "alertDelayInMinutes": {
+            "type": "integer",
+            "enum": [0, 1, 3, 5, 10, 30],
+            "default": 0,
+            "description": "How long the monitor stays down before alerts are sent."
+          },
+          "alertRepeatInMinutes": {
+            "type": "integer",
+            "enum": [0, 5, 15, 30, 60],
+            "default": 0,
+            "description": "How often alerts are sent again while the monitor stays down. `0` sends one alert."
           },
           "onFail": {
             "type": "object",
@@ -7781,7 +9909,7 @@
       },
       "CreateMonitorRequest": {
         "type": "object",
-        "required": ["pageId", "url", "httpMethod"],
+        "required": ["pageId", "url", "httpMethod", "assertions", "locations"],
         "properties": {
           "pageId": {
             "type": "string",
@@ -7883,6 +10011,64 @@
             "type": "boolean",
             "description": "Whether to create a metric that will show the response time of the monitor on the status page."
           },
+          "numberOfRedirectsToFollow": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 15,
+            "default": 7,
+            "description": "How many redirects an HTTP monitor follows. `0` stops at the first redirect. Not available for DNS monitors."
+          },
+          "degradedAfterSeconds": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20,
+            "default": 5,
+            "description": "Response time in seconds after which the monitor is degraded. Must be lower than `failedAfterSeconds`."
+          },
+          "failedAfterSeconds": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 30,
+            "default": 20,
+            "description": "Response time in seconds after which the check fails and the monitor is down."
+          },
+          "maxNumberOfRetries": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5,
+            "default": 1,
+            "description": "How many times a failed check is retried before the monitor is marked down."
+          },
+          "retryFromDifferentLocation": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether a retry runs from a different location."
+          },
+          "dnsResolverHost": {
+            "type": "string",
+            "nullable": true,
+            "description": "DNS monitors only. The resolver to query, for example `1.1.1.1`. Send `null` to use the default resolvers."
+          },
+          "dnsResolverPort": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535,
+            "default": 53,
+            "nullable": true,
+            "description": "DNS monitors only. The port of `dnsResolverHost`."
+          },
+          "alertDelayInMinutes": {
+            "type": "integer",
+            "enum": [0, 1, 3, 5, 10, 30],
+            "default": 0,
+            "description": "How long the monitor stays down before alerts are sent."
+          },
+          "alertRepeatInMinutes": {
+            "type": "integer",
+            "enum": [0, 5, 15, 30, 60],
+            "default": 0,
+            "description": "How often alerts are sent again while the monitor stays down. `0` sends one alert."
+          },
           "onFail": {
             "type": "object",
             "properties": {
@@ -7897,6 +10083,9 @@
               },
               "notifySubscribers": {
                 "type": "boolean"
+              },
+              "template": {
+                "$ref": "#/components/schemas/MonitorIncidentTemplate"
               }
             }
           },
@@ -7914,6 +10103,9 @@
               },
               "notifySubscribers": {
                 "type": "boolean"
+              },
+              "template": {
+                "$ref": "#/components/schemas/MonitorIncidentTemplate"
               }
             }
           }
@@ -7921,12 +10113,224 @@
       },
       "UpdateMonitorRequest": {
         "type": "object",
+        "description": "Update a monitor. Only the fields you send change, so you can send a single setting such as `degradedAfterSeconds`. `pageId` is not needed.",
         "properties": {
           "url": {
             "type": "string"
           },
+          "httpMethod": {
+            "$ref": "#/components/schemas/httpMethod"
+          },
+          "body": {
+            "type": "string",
+            "nullable": true
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "queryParams": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "basicAuth": {
+            "type": "object",
+            "properties": {
+              "username": {
+                "type": "string"
+              },
+              "password": {
+                "type": "string"
+              }
+            }
+          },
+          "type": {
+            "$ref": "#/components/schemas/MonitorType"
+          },
+          "assertions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": ["AVAILABLE", "BODY", "PING", "TCP", "DNS", "STATUSCODE", "JSONBODY", "HEADERS", "RESPONSETIME"]
+                },
+                "comparison": {
+                  "$ref": "#/components/schemas/ComparisonType"
+                },
+                "selector": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "target": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "alerts": {
+            "type": "array",
+            "description": "The ids of the alerts to send when the monitor triggers an alert.",
+            "items": {
+              "type": "string"
+            }
+          },
           "name": {
             "type": "string"
+          },
+          "locations": {
+            "$ref": "#/components/schemas/MonitorLocation"
+          },
+          "checksInterval": {
+            "type": "integer",
+            "description": "The interval in seconds between each monitor check."
+          },
+          "createMetric": {
+            "type": "boolean",
+            "description": "Whether to create a metric that will show the response time of the monitor on the status page."
+          },
+          "numberOfRedirectsToFollow": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 15,
+            "default": 7,
+            "description": "How many redirects an HTTP monitor follows. `0` stops at the first redirect. Not available for DNS monitors."
+          },
+          "degradedAfterSeconds": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20,
+            "default": 5,
+            "description": "Response time in seconds after which the monitor is degraded. Must be lower than `failedAfterSeconds`."
+          },
+          "failedAfterSeconds": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 30,
+            "default": 20,
+            "description": "Response time in seconds after which the check fails and the monitor is down."
+          },
+          "maxNumberOfRetries": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5,
+            "default": 1,
+            "description": "How many times a failed check is retried before the monitor is marked down."
+          },
+          "retryFromDifferentLocation": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether a retry runs from a different location."
+          },
+          "dnsResolverHost": {
+            "type": "string",
+            "nullable": true,
+            "description": "DNS monitors only. The resolver to query, for example `1.1.1.1`. Send `null` to use the default resolvers."
+          },
+          "dnsResolverPort": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535,
+            "default": 53,
+            "nullable": true,
+            "description": "DNS monitors only. The port of `dnsResolverHost`."
+          },
+          "alertDelayInMinutes": {
+            "type": "integer",
+            "enum": [0, 1, 3, 5, 10, 30],
+            "default": 0,
+            "description": "How long the monitor stays down before alerts are sent."
+          },
+          "alertRepeatInMinutes": {
+            "type": "integer",
+            "enum": [0, 5, 15, 30, 60],
+            "default": 0,
+            "description": "How often alerts are sent again while the monitor stays down. `0` sends one alert."
+          },
+          "onFail": {
+            "type": "object",
+            "properties": {
+              "createIncident": {
+                "type": "boolean"
+              },
+              "createOutageDuration": {
+                "type": "boolean"
+              },
+              "publishIncident": {
+                "type": "boolean"
+              },
+              "notifySubscribers": {
+                "type": "boolean"
+              },
+              "template": {
+                "$ref": "#/components/schemas/MonitorIncidentTemplate"
+              }
+            }
+          },
+          "onRecover": {
+            "type": "object",
+            "properties": {
+              "resolveIncident": {
+                "type": "boolean"
+              },
+              "resolveOutageDuration": {
+                "type": "boolean"
+              },
+              "publishIncident": {
+                "type": "boolean"
+              },
+              "notifySubscribers": {
+                "type": "boolean"
+              },
+              "template": {
+                "$ref": "#/components/schemas/MonitorIncidentTemplate"
+              }
+            }
+          }
+        }
+      },
+      "MonitorIncidentTemplate": {
+        "type": "object",
+        "required": ["name", "message"],
+        "description": "The incident posted when the monitor fails (`onFail.template`) or the update posted when it recovers (`onRecover.template`). Sending a template replaces the monitor's current one. `status` defaults to `INVESTIGATING` on fail and `RESOLVED` on recover.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The incident name."
+          },
+          "message": {
+            "type": "string",
+            "description": "The message of the incident update, in Markdown."
+          },
+          "status": {
+            "$ref": "#/components/schemas/IncidentStatus"
+          },
+          "components": {
+            "type": "array",
+            "description": "The components the incident affects and their status.",
+            "items": {
+              "type": "object",
+              "required": ["id", "status"],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/ComponentStatus"
+                }
+              }
+            }
+          },
+          "translations": {
+            "$ref": "#/components/schemas/Translations"
           }
         }
       },
@@ -8842,7 +11246,7 @@
             "$ref": "#/components/schemas/ComparisonType"
           },
           "value": {
-            "description": "The value to compare the assertion to depending on the `type` of the assertion.\n* `IMPACT` - should be an impact level (e.g. `OPERATIONAL`, `UNDERMAINTENANCE`, `DEGRADEDPERFORMANCE`, `PARTIALOUTAGE`, `MAJOROUTAGE`)\n* `TITLE` - The title of the incident\n* `DESCRIPTION` - The description of the incident\n* `AFFECTED_COMPONENTS` - The affected component of the incident\n* `INCIDENT` - The incident itself, whether it be through workspace member or an external integration (e.g. Datadog), You can also use multiple values by separating them with a comma.\n**Available Options**: `WORKSPACEMEMBER`, `WEBHOOK`, `BETTERUPTIME`, `CHECKLY`, `DATADOG`, `DYNATRACE`, `FRESHPING`, `GRAFANA`, `HETRIXTOOLS`, `NEWRELIC`, `PAGERDUTY`, `PINGDOM`, `RUNSCOPE`, `SITE24X7`, `STATUSCAKE`, `UPTIMEROBOT`, `EMAIL`, `PROMETHEUS`, `UPDOWN`, `GOOGLECLOUDMONITORING`",
+            "description": "The value to compare the assertion to depending on the `type` of the assertion.\n* `IMPACT` - should be an impact level (e.g. `OPERATIONAL`, `UNDERMAINTENANCE`, `DEGRADEDPERFORMANCE`, `PARTIALOUTAGE`, `MAJOROUTAGE`)\n* `TITLE` - The title of the incident\n* `DESCRIPTION` - The description of the incident\n* `AFFECTED_COMPONENTS` - The affected component of the incident\n* `INCIDENT` - The incident itself, whether it be through team member or an external integration (e.g. Datadog), You can also use multiple values by separating them with a comma.\n**Available Options**: `TEAMMEMBER`, `WEBHOOK`, `BETTERUPTIME`, `CHECKLY`, `DATADOG`, `DYNATRACE`, `FRESHPING`, `GRAFANA`, `HETRIXTOOLS`, `NEWRELIC`, `PAGERDUTY`, `PINGDOM`, `RUNSCOPE`, `SITE24X7`, `STATUSCAKE`, `UPTIMEROBOT`, `EMAIL`, `PROMETHEUS`, `UPDOWN`, `GOOGLECLOUDMONITORING`",
             "type": "string"
           }
         }
@@ -8945,7 +11349,7 @@
         "type": "string",
         "enum": [
           "NOTIFY_TEAM",
-          "NOTIFY_WORKSPACE_MEMBER",
+          "NOTIFY_TEAM_MEMBER",
           "NOTIFY_CURRENT_ON_CALL_USER",
           "NOTIFY_NEXT_ON_CALL_USER",
           "NOTIFY_ALL_ON_CALL_MEMBERS"
@@ -9214,10 +11618,10 @@
       },
       "EscalationActionType": {
         "type": "string",
-        "description": "The type of escalation action to take.\n\n- `NOTIFY_TEAM`: Notify a team via an id.\n- `NOTIFY_WORKSPACE_MEMBER`: Notify the workspace member via an id.\n- `NOTIFY_CURRENT_ON_CALL_USER`: Notify the current on call user of a schedule.\n- `NOTIFY_NEXT_ON_CALL_USER`: Notify the next on call user of a schedule.\n- `NOTIFY_ALL_ON_CALL_MEMBERS`: Notify all on call members of a schedule.",
+        "description": "The type of escalation action to take.\n\n- `NOTIFY_TEAM`: Notify a team via an id.\n- `NOTIFY_TEAM_MEMBER`: Notify the team member via an id.\n- `NOTIFY_CURRENT_ON_CALL_USER`: Notify the current on call user of a schedule.\n- `NOTIFY_NEXT_ON_CALL_USER`: Notify the next on call user of a schedule.\n- `NOTIFY_ALL_ON_CALL_MEMBERS`: Notify all on call members of a schedule.",
         "enum": [
           "NOTIFY_TEAM",
-          "NOTIFY_WORKSPACE_MEMBER",
+          "NOTIFY_TEAM_MEMBER",
           "NOTIFY_CURRENT_ON_CALL_USER",
           "NOTIFY_NEXT_ON_CALL_USER",
           "NOTIFY_ALL_ON_CALL_MEMBERS"
@@ -9426,18 +11830,18 @@
           "color": {
             "type": "string"
           },
-          "workspaceMember": {
-            "$ref": "#/components/schemas/WorkspaceMember"
+          "teamMember": {
+            "$ref": "#/components/schemas/TeamMember"
           }
         }
       },
       "ShiftMemberRequest": {
         "type": "object",
-        "required": ["workspaceMemberId", "color"],
+        "required": ["teamMemberId", "color"],
         "properties": {
-          "workspaceMemberId": {
+          "teamMemberId": {
             "type": "string",
-            "description": "The id of the workspace member to add to the on call shift."
+            "description": "The id of the team member to add to the on call shift. `workspaceMemberId` is accepted as a legacy alias."
           },
           "color": {
             "type": "string",
@@ -9445,7 +11849,7 @@
           }
         }
       },
-      "WorkspaceMember": {
+      "TeamMember": {
         "type": "object",
         "properties": {
           "id": {
@@ -9526,10 +11930,6 @@
           },
           "email": {
             "type": "string"
-          },
-          "phone": {
-            "type": "string",
-            "nullable": true
           },
           "avatar": {
             "type": "string",
@@ -9702,6 +12102,606 @@
             "type": "array",
             "items": {
               "type": "number"
+            }
+          }
+        }
+      },
+      "Team": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "avatar": {
+            "type": "string",
+            "nullable": true
+          },
+          "sites": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sso": {
+            "type": "boolean"
+          },
+          "organizationDomains": {
+            "type": "string",
+            "nullable": true
+          },
+          "allowDomainEmails": {
+            "type": "boolean"
+          },
+          "allowedDomainsDefaultPermission": {
+            "type": "string"
+          },
+          "ssoActive": {
+            "type": "boolean"
+          },
+          "directorySyncActive": {
+            "type": "boolean"
+          },
+          "enableMultipleOrgs": {
+            "type": "boolean"
+          },
+          "allowedDomains": {
+            "type": "string",
+            "nullable": true
+          },
+          "allowedEmailDomains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "referralId": {
+            "type": "string",
+            "nullable": true
+          },
+          "referralCoupon": {
+            "type": "string",
+            "nullable": true
+          },
+          "referralCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "sendNewTeamMembersStatusPageUpdates": {
+            "type": "boolean"
+          },
+          "sendNewTeamMembersAutomationIntegrationNotifications": {
+            "type": "boolean"
+          },
+          "sendNewTeamMembersInvalidCustomDomainNotifications": {
+            "type": "boolean"
+          },
+          "sendNewTeamMembersPhoneCallNotifications": {
+            "type": "boolean"
+          },
+          "sendNewTeamMembersWeeklyReportsNotifications": {
+            "type": "boolean"
+          },
+          "sendNewTeamMembersMonthlyProductUpdates": {
+            "type": "boolean"
+          },
+          "longRunningIncidentNotificationSettings": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "default": [0.5, 1, 2, 3, 6, 12],
+            "example": [0.5, 1, 2, 3, 6, 12]
+          },
+          "useSSOLogin": {
+            "type": "boolean"
+          },
+          "useGoogleLogin": {
+            "type": "boolean"
+          },
+          "useMagiclinkLogin": {
+            "type": "boolean"
+          },
+          "usePasswordLogin": {
+            "type": "boolean"
+          },
+          "useGithubLogin": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CreateTeamRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "sendNewTeamMembersStatusPageUpdates": {
+            "type": "boolean"
+          },
+          "sendNewTeamMembersAutomationIntegrationNotifications": {
+            "type": "boolean"
+          },
+          "sendNewTeamMembersInvalidCustomDomainNotifications": {
+            "type": "boolean"
+          },
+          "sendNewTeamMembersPhoneCallNotifications": {
+            "type": "boolean"
+          },
+          "sendNewTeamMembersWeeklyReportsNotifications": {
+            "type": "boolean"
+          },
+          "longRunningIncidentNotificationSettings": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "OnCallScheduleSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "currentMembers": {
+            "type": "array",
+            "description": "Who is on call right now.",
+            "items": {
+              "type": "object"
+            }
+          },
+          "nextMembers": {
+            "type": "array",
+            "description": "Who is on call next.",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "PageUptime": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the measured range"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the measured range"
+          },
+          "uptime": {
+            "type": "number",
+            "nullable": true,
+            "description": "Uptime percentage of the whole page: the average of every component, worked out like a group's uptime. Null when the page has no components"
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComponentUptime"
+            },
+            "description": "Top-level components and groups in status page order, with grouped components under children"
+          }
+        }
+      },
+      "ComponentUptime": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "uptime": {
+            "type": "number",
+            "nullable": true,
+            "description": "Uptime percentage over the range, rounded to the page's uptime decimals"
+          },
+          "isParent": {
+            "type": "boolean",
+            "description": "True for a group"
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComponentUptime"
+            },
+            "description": "Components in the group; empty for a component"
+          }
+        }
+      },
+      "MonitorUptimeDay": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "availability": {
+            "type": "number",
+            "description": "Percentage of successful checks that day"
+          },
+          "checks": {
+            "type": "integer"
+          },
+          "failedChecks": {
+            "type": "integer"
+          },
+          "avgResponseTime": {
+            "type": "integer",
+            "description": "Milliseconds"
+          },
+          "partial": {
+            "type": "boolean",
+            "description": "true when the range starts or ends during this day, so it only counts the checks inside the range"
+          }
+        }
+      },
+      "MonitorUptime": {
+        "type": "object",
+        "properties": {
+          "monitorId": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the measured range. Past five days it is widened to whole days."
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the measured range. Past five days an end at midnight stops the day before."
+          },
+          "firstCheckDay": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "First day the monitor has any checks for, so a range starting earlier is not fully covered"
+          },
+          "availability": {
+            "type": "number",
+            "nullable": true,
+            "description": "Percentage of successful checks in the range; null when there were no checks"
+          },
+          "checks": {
+            "type": "integer"
+          },
+          "failedChecks": {
+            "type": "integer"
+          },
+          "downtimeSeconds": {
+            "type": "integer",
+            "description": "Failed checks multiplied by the check interval"
+          },
+          "avgResponseTime": {
+            "type": "integer",
+            "description": "Milliseconds"
+          },
+          "response95": {
+            "type": "integer",
+            "nullable": true,
+            "description": "95th percentile response time in milliseconds, for ranges of five days or less"
+          },
+          "avgDailyResponse95": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Average of the daily 95th percentile response times, for ranges over five days, where only daily figures are stored"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonitorUptimeDay"
+            },
+            "description": "One entry per day that had checks"
+          }
+        }
+      },
+      "IncidentResponder": {
+        "type": "object",
+        "properties": {
+          "teamMemberId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ACKNOWLEDGED", "NOT_ACKNOWLEDGED", "DECLINED"]
+          },
+          "acknowledgedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "declinedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "IncidentResponders": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string"
+          },
+          "paged": {
+            "type": "boolean",
+            "description": "Whether on-call paged anyone for this incident"
+          },
+          "acknowledged": {
+            "type": "boolean",
+            "description": "Whether anyone has acknowledged the page"
+          },
+          "lead": {
+            "type": "object",
+            "nullable": true,
+            "description": "The incident lead",
+            "properties": {
+              "teamMemberId": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              },
+              "email": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "pages": {
+            "type": "array",
+            "description": "Who on-call paged, and when",
+            "items": {
+              "type": "object",
+              "properties": {
+                "teamMemberId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "email": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "pagedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "responders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncidentResponder"
+            }
+          }
+        }
+      },
+      "GenericNotice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "messageHtml": {
+            "type": "string"
+          },
+          "notify": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "isCollapsed": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "siteId": {
+            "type": "string"
+          },
+          "translations": {
+            "type": "object",
+            "description": "Translations for name and message, keyed by language code",
+            "properties": {
+              "name": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "message": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "CreateGenericNoticeRequest": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The title of the notice"
+          },
+          "message": {
+            "type": "string",
+            "description": "The body of the notice. HTML is supported."
+          },
+          "notify": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether to notify subscribers"
+          },
+          "isCollapsed": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether the notice is collapsed by default"
+          },
+          "translations": {
+            "type": "object",
+            "description": "Translations for name and message, keyed by language code",
+            "properties": {
+              "name": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "message": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "UpdateGenericNoticeRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "notify": {
+            "type": "boolean"
+          },
+          "isCollapsed": {
+            "type": "boolean"
+          },
+          "translations": {
+            "type": "object",
+            "description": "Translations for name and message, keyed by language code",
+            "properties": {
+              "name": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "message": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Outage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "null while the outage is ongoing"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ComponentStatus"
+          },
+          "visibilityState": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "component": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "incident": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "createdByType": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              }
             }
           }
         }
