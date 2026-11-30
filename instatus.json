@@ -87,6 +87,9 @@
     },
     {
       "name": "Deploys"
+    },
+    {
+      "name": "Errors"
     }
   ],
   "paths": {
@@ -2550,6 +2553,294 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Deploy"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/{page_id}/errors": {
+      "get": {
+        "summary": "List errors",
+        "description": "List the errors Observability grouped from your services: exceptions (kind `error`) and slow calls (kind `slow`), most customers affected first. Open errors are listed by default; pass `status` to see the ones to review, fixed or muted. Use the `id` or `short_id` with the other error operations to read one, comment on it or mark it fixed.",
+        "tags": [
+          "Errors"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "review",
+                "fixed",
+                "muted"
+              ],
+              "default": "open"
+            },
+            "description": "Which errors to list. `review` is the open ones that are new, back after a fix or spiking."
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "error",
+                "slow"
+              ]
+            },
+            "description": "Only exceptions (`error`) or only slow calls (`slow`). Both by default."
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Matches the short ID, title, message, culprit or service."
+          },
+          {
+            "in": "query",
+            "name": "hours",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 720,
+              "default": 24
+            },
+            "description": "How many hours back to count events and read the latest sample, up to 720 (30 days). Defaults to 24."
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            },
+            "description": "The most errors to return, up to 100. Defaults to 25."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/{page_id}/errors/{error_id}": {
+      "get": {
+        "summary": "Get an error",
+        "description": "Get one error with what is needed to fix it: its status, service, first and last seen, event and customer counts, culprit, the top of the stack trace, the latest sample, the routes it happens on, the deploys around it, who it is assigned to and the AI explanation of its cause when there is one.",
+        "tags": [
+          "Errors"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          },
+          {
+            "in": "path",
+            "name": "error_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the error, or its short ID such as `ISS-12`"
+          },
+          {
+            "in": "query",
+            "name": "hours",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 720,
+              "default": 24
+            },
+            "description": "How many hours back to count events and read the latest sample, up to 720 (30 days). Defaults to 24."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Mark an error fixed, reopen, mute or assign it",
+        "description": "Change the status of an error or who it is assigned to. Set `status` to `fixed` after shipping a fix (the error reopens on its own if it happens again), `open` to reopen it, or `muted` to hide it, until `muted_until` if given. Each change shows in the error's activity on the dashboard, with the API key it came through. Send only the fields to change.",
+        "tags": [
+          "Errors"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          },
+          {
+            "in": "path",
+            "name": "error_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the error, or its short ID such as `ISS-12`"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateErrorRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/{page_id}/errors/{error_id}/activity": {
+      "get": {
+        "summary": "List an error's activity and comments",
+        "description": "List what happened on an error, newest first: comments, status changes (fixed, reopened, muted) and assignments, with who did it and the API key or app it came through.",
+        "tags": [
+          "Errors"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          },
+          {
+            "in": "path",
+            "name": "error_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the error, or its short ID such as `ISS-12`"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorActivityList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/{page_id}/errors/{error_id}/comments": {
+      "post": {
+        "summary": "Comment on an error",
+        "description": "Leave a comment on an error for the team, for example what caused it and what was changed to fix it. The comment shows in the error's activity on the dashboard as written by the API key's owner, \"via\" the key's name. Markdown is supported: bold, italics, links, inline code and code blocks. It does not change the error's status; mark it fixed separately.",
+        "tags": [
+          "Errors"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the status page"
+          },
+          {
+            "in": "path",
+            "name": "error_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the error, or its short ID such as `ISS-12`"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentOnErrorRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The comment was added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorActivity"
                 }
               }
             }
@@ -8515,6 +8806,492 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          }
+        }
+      },
+      "ErrorSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "short_id": {
+            "type": "string",
+            "description": "The ID shown on the dashboard, e.g. `ISS-12`."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "error",
+              "slow"
+            ],
+            "description": "`error` for an exception, `slow` for a slow call."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "fixed",
+              "muted"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string",
+            "description": "The exception type, or the route of a slow call."
+          },
+          "message": {
+            "type": "string",
+            "description": "The latest exception message."
+          },
+          "culprit": {
+            "type": "string",
+            "description": "The function and file the error happens in, when known."
+          },
+          "service": {
+            "type": "string"
+          },
+          "events": {
+            "type": "integer",
+            "description": "Events in the time window."
+          },
+          "customers": {
+            "type": "integer",
+            "description": "Distinct customers affected in the time window."
+          },
+          "how_bad": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "events",
+                  "p95"
+                ]
+              },
+              "value": {
+                "type": "number"
+              }
+            }
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "new",
+                "back",
+                "spiking"
+              ]
+            },
+            "description": "Why an open error is worth a look: first seen in the last day, back after a fix, or spiking."
+          },
+          "first_seen": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_seen": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fixed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "muted_until": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "assignee": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          }
+        }
+      },
+      "ErrorList": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErrorSummary"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "How many errors match, before `limit`."
+          },
+          "counts": {
+            "type": "object",
+            "description": "How many errors each status filter would list.",
+            "properties": {
+              "review": {
+                "type": "integer"
+              },
+              "open": {
+                "type": "integer"
+              },
+              "fixed": {
+                "type": "integer"
+              },
+              "muted": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      },
+      "ErrorDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ErrorSummary"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "cause": {
+                "type": "object",
+                "nullable": true,
+                "description": "The AI explanation of the cause, when one was written for the current deploy.",
+                "properties": {
+                  "headline": {
+                    "type": "string"
+                  },
+                  "why": {
+                    "type": "string"
+                  },
+                  "evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "fix": {
+                    "type": "string"
+                  },
+                  "draft": {
+                    "type": "boolean",
+                    "description": "A quick first draft rather than a full explanation."
+                  }
+                }
+              },
+              "stack": {
+                "type": "array",
+                "description": "The top frames of the latest stack trace, innermost first.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "function": {
+                      "type": "string"
+                    },
+                    "file": {
+                      "type": "string"
+                    },
+                    "line": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "column": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "in_app": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
+              "stack_source": {
+                "type": "string",
+                "enum": [
+                  "original",
+                  "mapped",
+                  "compiled"
+                ],
+                "description": "`mapped` when source maps turned compiled frames back into your source, `compiled` when they are missing."
+              },
+              "sample": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "timestamp": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "span_name": {
+                    "type": "string"
+                  },
+                  "trace_id": {
+                    "type": "string"
+                  }
+                }
+              },
+              "routes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "events": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              },
+              "browsers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "events": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              },
+              "first_seen_deploy": {
+                "type": "string",
+                "nullable": true,
+                "description": "The version that was running when it first happened."
+              },
+              "last_deploy": {
+                "type": "string",
+                "nullable": true
+              },
+              "returned_at": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "slow": {
+                "type": "object",
+                "nullable": true,
+                "description": "Durations of a slow call, in milliseconds.",
+                "properties": {
+                  "usual_ms": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "p95_ms": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "slowest_ms": {
+                    "type": "number",
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "UpdateErrorRequest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "fixed",
+              "muted"
+            ]
+          },
+          "muted_until": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When a mute ends. Leave it out or send null to mute until someone reopens it."
+          },
+          "assignee_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "The user ID of the teammate to assign, `me` for the API key's owner, or null to unassign."
+          },
+          "assignee_email": {
+            "type": "string",
+            "description": "Assign the teammate with this email address instead of an ID."
+          }
+        }
+      },
+      "ErrorStatus": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "short_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "fixed",
+              "muted"
+            ]
+          },
+          "fixed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "muted_until": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "assignee": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          }
+        }
+      },
+      "CommentOnErrorRequest": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "The comment, in Markdown. Up to 20,000 characters."
+          }
+        }
+      },
+      "ErrorActivity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "comment",
+              "status",
+              "assignment"
+            ]
+          },
+          "actor": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "nullable": true
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "via": {
+            "type": "string",
+            "nullable": true,
+            "description": "The name of the API key or app it came through, if any."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "comment": {
+            "type": "string",
+            "description": "For a comment: its text, in Markdown."
+          },
+          "edited_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "fixed",
+              "muted"
+            ],
+            "description": "For a status change: the new status."
+          },
+          "previous_status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "fixed",
+              "muted"
+            ]
+          },
+          "muted_until": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "assignee": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "previous_assignee": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          }
+        }
+      },
+      "ErrorActivityList": {
+        "type": "object",
+        "properties": {
+          "activity": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErrorActivity"
+            }
           }
         }
       },
