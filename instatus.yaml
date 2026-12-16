@@ -8892,8 +8892,9 @@ components:
         members:
           type: array
           description: >-
-            The list of teammates to add to the on call shift. Should have at
-            least 1 workspace member.
+            The turns of the rotation, in order. List the same person more than
+            once to give them several turns, or add an empty turn with a `null`
+            `teamMemberId`. At least one turn needs a person.
           items:
             $ref: "#/components/schemas/ShiftMemberRequest"
         rotationType:
@@ -8954,25 +8955,33 @@ components:
           type: integer
         color:
           type: string
+        teamMemberId:
+          type: string
+          nullable: true
+          description: >-
+            The id of the team member who has this turn, or `null` for an empty
+            turn, when nobody from the rotation is on call.
         teamMember:
           $ref: "#/components/schemas/TeamMember"
     ShiftMemberRequest:
       type: object
       required:
         - teamMemberId
-        - color
       properties:
         teamMemberId:
           type: string
+          nullable: true
           description: >-
-            The id of the team member to add to the on call shift.
+            The id of the team member to add to the on call shift. Set it to
+            `null` for an empty turn, when nobody from the rotation is on call.
             `workspaceMemberId` is accepted as a legacy alias.
         color:
           type: string
           description: >-
             The color of the teammate in the on call shift. This is used to
             display the teammate in the on call shift schedule in on the
-            [dashboard](https://dashboard.instatus.com).
+            [dashboard](https://dashboard.instatus.com). Required unless the
+            turn is empty.
     TeamMember:
       type: object
       properties:
